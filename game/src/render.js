@@ -1,7 +1,7 @@
 // All canvas drawing: the HUD band, both fighters, hit sparks, projectiles
 // and every screen. The HUD sits on a solid dark band so white text never
 // washes out against the backdrop — the band is drawn first, text on top.
-import { VIEW_W, VIEW_H, GROUND_Y, MAX_HP, METER_MAX } from './config.js';
+import { VIEW_W, VIEW_H, GROUND_Y, MAX_HP, METER_MAX, STAGES } from './config.js';
 import { drawStage } from './stage.js';
 
 function rr(ctx, x, y, w, h, r) {
@@ -85,6 +85,17 @@ export function drawHud(ctx, g) {
   ctx.fillStyle = '#c9b8ff';
   ctx.font = 'bold 11px system-ui, sans-serif';
   ctx.fillText('ROUND ' + g.round, VIEW_W / 2, 60);
+
+  // Combo counter: big gold text under the HUD while a chain is alive.
+  if (g.combo && g.combo.count >= 2) {
+    ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(8,6,20,0.85)';
+    ctx.strokeText('x' + g.combo.count + ' COMBO!', VIEW_W / 2, 104);
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillText('x' + g.combo.count + ' COMBO!', VIEW_W / 2, 104);
+  }
 }
 
 function drawShadow(ctx, f) {
@@ -388,7 +399,7 @@ function drawTitle(ctx, g, t) {
   ctx.fillText('EMBER CLASH', VIEW_W / 2, 150);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 22px system-ui, sans-serif';
-  ctx.fillText('A two-player fight in the night-market dojo', VIEW_W / 2, 186);
+  ctx.fillText('Three arenas. Two fighters. One winner.', VIEW_W / 2, 186);
   ctx.fillStyle = '#ff7a2f';
   ctx.font = 'bold 20px system-ui, sans-serif';
   ctx.fillText('EMBER  —  the Fox-Boxer', 240, 400);
@@ -404,7 +415,7 @@ function drawTitle(ctx, g, t) {
   if (blink) ctx.fillText('Press ENTER to fight  ·  C: P2 is ' + (g.input.cpuP2 ? 'CPU' : 'HUMAN'), VIEW_W / 2, 500);
   ctx.fillStyle = '#c9b8ff';
   ctx.font = '15px system-ui, sans-serif';
-  ctx.fillText('Best of 3 rounds · 60 seconds a round · full meter = special', VIEW_W / 2, 524);
+  ctx.fillText('Best of 3 rounds · 60s a round · full meter = special · chain hits for combos (+1 dmg)', VIEW_W / 2, 524);
 }
 
 function drawMatchEnd(ctx, g) {
@@ -428,14 +439,20 @@ function drawMatchEnd(ctx, g) {
 }
 
 export function render(ctx, g, t) {
-  drawStage(ctx, t);
+  drawStage(ctx, t, g.stage || 0);
   for (const f of g.fighters) drawFighter(ctx, f, t);
   drawProjectiles(ctx, g.projectiles);
   drawSparks(ctx, g.sparks);
   drawHud(ctx, g);
 
+  // Stage name tag, bottom-left on the floor.
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.font = 'bold 12px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('STAGE: ' + STAGES[g.stage || 0].name, 12, VIEW_H - 10);
+
   if (g.mode === 'title') drawTitle(ctx, g, t);
-  else if (g.mode === 'intro') banner(ctx, 'ROUND ' + g.round, 'FIGHT!', '#ffd23f');
+  else if (g.mode === 'intro') banner(ctx, 'ROUND ' + g.round, 'FIGHT! — ' + STAGES[g.stage || 0].name, '#ffd23f');
   else if (g.mode === 'roundEnd') banner(ctx, g.roundBanner, g.roundSub, '#ffd23f');
   else if (g.mode === 'ko') banner(ctx, 'K.O.!', g.koSub, '#ff4d4d');
   else if (g.mode === 'matchEnd') drawMatchEnd(ctx, g);

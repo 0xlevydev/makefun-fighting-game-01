@@ -34,13 +34,16 @@ export function applyShot(g, shot, seed) {
   g.slowmo = 0;
   g.sparks = [];
   g.projectiles = [];
+  g.combo = { owner: -1, count: 0, t: 0 };
   if (shot === 'start') {
     g.mode = 'title';
+    g.stage = 0;
     place(g, 300, 660, 100, 100, 0, 0, 0, 0);
     g.fighters[0].state = 'idle';
     g.fighters[1].state = 'idle';
   } else if (shot === 'fight') {
     g.mode = 'fight';
+    g.stage = 0;
     g.timer = 47;
     place(g, 430, 540, 78, 64, 45, 30, 0, 0);
     // Ember mid-punch, sparks on Boulder's guard.
@@ -54,6 +57,8 @@ export function applyShot(g, shot, seed) {
     g.mode = 'fight';
     g.timer = 32;
     g.round = 2;
+    g.stage = 1; // Rooftop at dusk, so the dossier shows a second arena.
+    g.combo = { owner: 0, count: 3, t: 60 }; // Live x3 combo in the HUD.
     place(g, 300, 660, 55, 82, 0, 100, 1, 0);
     // Ember's fireball halfway across the stage, Boulder bracing.
     g.projectiles.push({ kind: 'fireball', x: 480, y: 380, vx: 7, owner: 0, damage: 14 });
@@ -67,6 +72,7 @@ export function applyShot(g, shot, seed) {
     g.mode = 'ko';
     g.timer = 12;
     g.round = 2;
+    g.stage = 2; // Bamboo forest, so the dossier shows the third arena.
     place(g, 380, 580, 41, 0, 60, 20, 1, 1);
     g.fighters[1].state = 'ko';
     g.fighters[1].stateT = 20;

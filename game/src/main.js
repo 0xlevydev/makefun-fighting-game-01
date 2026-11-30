@@ -36,6 +36,11 @@ export const game = {
   introT: 0,
   endT: 0,
   frozen: false,
+  stage: 0,
+  // Combo: consecutive melee hits by one fighter inside a 90-frame window.
+  // Each hit past the first adds +1 damage (capped at +4). A whiff, a
+  // blocked hit or a lapsed window resets it.
+  combo: { owner: -1, count: 0, t: 0 },
   rng: mulberry32(seed),
   input: makeInput(),
   audio: makeAudio(),
@@ -68,6 +73,8 @@ function startRound() {
   resetFighter(p2, 620);
   p1.roundsWon = game.roundWins[0];
   p2.roundsWon = game.roundWins[1];
+  game.stage = (game.round - 1) % 3;
+  game.combo = { owner: -1, count: 0, t: 0 };
   game.timer = ROUND_TIME;
   game.timerAcc = 0;
   game.sparks = [];
@@ -104,6 +111,14 @@ function endRound(winnerIdx, byTimeout) {
   game.audio.bell();
 }
 
+function resetCombo(ownerIdx) {
+  if (game.combo.owner === ownerIdx) {
+    game.combo.owner = -1;
+    game.combo.count = 0;
+    game.combo.t = 0;
+  }
+}
+
 function resolveAttack(att, def, attIdx) {
   if (!attackActive(att) || att.attackHit) return;
   // A special's damage comes from its projectile alone, never from a melee
@@ -116,7 +131,18 @@ function resolveAttack(att, def, attIdx) {
   const vertical = Math.abs(att.y - def.y) < 110;
   if (!inRange || !vertical) return;
   att.attackHit = true;
-  const result = takeHit(def, move, att.x);
+  // Combo: same attacker landing again inside the window chains the count;
+  // a blocked hit breaks it, and each chained hit adds +1 damage (max +4).
+  const c = game.combo;
+  if (c.owner === attIdx && c.t > 0) c.count++;
+  else {
+    c.owner = attIdx;
+    c.count = 1;
+  }
+  c.t = 90;
+  const bonus = Math.min(c.count - 1, 4);
+  const result = takeHit(def, move, att.x, move.damage + bonus);
+  if (result.blocked) resetCombo(attIdx);
   att.meter = Math.min(METER_MAX, att.meter + move.meter);
   game.hitstop = move.hitstop;
   if (result.blocked) {
@@ -216,6 +242,14 @@ function stepFight() {
   const ev2 = stepFighter(p2, in2, p1);
   if (ev1 === 'special') fireSpecial(p1, 0);
   if (ev2 === 'special') fireSpecial(p2, 1);
+  if (ev1 === 'whiff') resetCombo(0);
+  if (ev2 === 'whiff') resetCombo(1);
+
+  // The combo window ticks down while the fight runs.
+  if (game.combo.t > 0) {
+    game.combo.t--;
+    if (game.combo.t === 0) resetCombo(game.combo.owner);
+  }
 
   // Fighters cannot pass through each other.
   const minGap = (p1.width + p2.width) / 2 - 6;

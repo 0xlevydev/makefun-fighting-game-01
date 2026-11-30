@@ -47,12 +47,34 @@ export const FIGHTERS = {
   },
 };
 
-export const STAGE = {
-  name: 'NIGHT MARKET DOJO',
-  skyTop: '#1b1035',
-  skyMid: '#3a1c52',
-  skyBot: '#6b2d4d',
-  floorTop: '#7a4a2b',
-  floorBot: '#4a2a18',
-  lantern: '#ffb347',
-};
+export const STAGES = [
+  {
+    name: 'NIGHT MARKET DOJO',
+    skyTop: '#1b1035',
+    skyMid: '#3a1c52',
+    skyBot: '#6b2d4d',
+    floorTop: '#7a4a2b',
+    floorBot: '#4a2a18',
+    lantern: '#ffb347',
+  },
+  {
+    name: 'ROOFTOP AT DUSK',
+    skyTop: '#241a4d',
+    skyMid: '#c65a3c',
+    skyBot: '#f2a65a',
+    floorTop: '#5a5566',
+    floorBot: '#332f3d',
+    lantern: '#ffd23f',
+  },
+  {
+    name: 'BAMBOO FOREST',
+    skyTop: '#0d2b1a',
+    skyMid: '#1e4d2e',
+    skyBot: '#3f7a4a',
+    floorTop: '#4a6b35',
+    floorBot: '#243d1c',
+    lantern: '#cfe8a8',
+  },
+];
+
+export const STAGE = STAGES[0];

@@ -59,9 +59,10 @@ export function startAttack(f, attackId) {
   return true;
 }
 
-export function takeHit(f, move, fromX) {
+export function takeHit(f, move, fromX, dmgOverride) {
   const blocked = f.blocking && f.onGround && Math.sign(fromX - f.x) === f.side;
-  const dmg = blocked ? Math.max(1, Math.floor(move.damage * 0.2)) : move.damage;
+  const base = dmgOverride ?? move.damage;
+  const dmg = blocked ? Math.max(1, Math.floor(base * 0.2)) : base;
   f.hp = Math.max(0, f.hp - dmg);
   f.flashT = 6;
   if (f.hp <= 0) {
@@ -110,9 +111,13 @@ export function stepFighter(f, input, foe) {
       const move = moveFor(f.attackId);
       const total = move.startup + move.active + move.recovery;
       if (f.stateT >= total) {
+        // An attack that ended without landing is a whiff: the caller resets
+        // the attacker's combo. Specials whiff through their projectile.
+        const whiffed = !f.attackHit && (f.attackId === 'punch' || f.attackId === 'kick');
         f.state = 'idle';
         f.stateT = 0;
         f.attackId = null;
+        if (whiffed) return 'whiff';
       }
       break;
     }
